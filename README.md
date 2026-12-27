@@ -105,6 +105,12 @@ The controller follows the line between waypoints, correcting small errors while
 | ![The duct network in Gazebo](docs/images/gazebo_duct.png) | ![The robot in the duct, with its depth camera view](docs/images/gazebo_robot.png) |
 | The duct network in Gazebo, modelled in Revit from a real HVAC layout and prepared in Blender | The robot in the duct (wireframe) with its depth camera view |
 
+<p align="center">
+  <img src="docs/media/gazebo_reversing.gif" width="420" alt="Gazebo recording of the robot reaching the end of a branch and reversing out">
+  <br>
+  <sub>Original Gazebo recording from the internship, sped up: into a branch, then out in reverse.</sub>
+</p>
+
 ## Run it
 
 You need Ubuntu 22.04 with ROS 2 Humble. From the repository root:
