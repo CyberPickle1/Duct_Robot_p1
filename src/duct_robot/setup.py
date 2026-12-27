@@ -14,11 +14,13 @@ setup(
     zip_safe=True,
     maintainer='CyberPickle1',
     maintainer_email='todo@todo.todo',
-    description='Python nodes for the duct robot.',
+    description='Route planning, wall mapping and navigation for the duct robot.',
     license='TODO: License declaration',
     entry_points={
         'console_scripts': [
-            # 'node_name = duct_robot.module_name:main',
+            'navigator = duct_robot.navigator:main',
+            'odom_tf_broadcaster = duct_robot.odom_tf_broadcaster:main',
+            'plan_route = duct_robot.plan_route:main',
         ],
     },
 )
