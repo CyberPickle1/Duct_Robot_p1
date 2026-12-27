@@ -4,8 +4,8 @@
   <name>duct_robot_description</name>
   <version>0.1.0</version>
   <description>Robot model, duct model, Gazebo world and RViz configuration.</description>
-  <maintainer email="todo@todo.todo">CyberPickle1</maintainer>
-  <license>TODO: License declaration</license>
+  <maintainer email="CyberPickle1@users.noreply.github.com">Joseph Frangieh</maintainer>
+  <license>MIT</license>
   <license>BSD</license>  <!-- robot model, from MickySukmana/four_wheeled_robot -->
 
   <buildtool_depend>ament_cmake</buildtool_depend>

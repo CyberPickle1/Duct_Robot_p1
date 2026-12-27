@@ -18,11 +18,11 @@ TALL = 2     # vertical section, not drivable
 @dataclass
 class DuctMap:
     grid: np.ndarray
-    origin: np.ndarray  # world (x, y) of cell (0, 0)
+    origin: np.ndarray  # world (x, y) of the centre of cell (0, 0)
     resolution: float   # metres per cell
 
     @classmethod
-    def from_mesh(cls, mesh_path, resolution=0.05, base_height=3.0, height_tolerance=0.5):
+    def from_mesh(cls, mesh_path, resolution=0.025, base_height=3.0, height_tolerance=0.5):
         """Voxelise a mesh and project it onto the XY plane.
 
         Cells holding geometry further than ``height_tolerance`` from
@@ -32,19 +32,18 @@ class DuctMap:
         import trimesh  # only needed offline
 
         mesh = trimesh.load(mesh_path)
-        lower, upper = mesh.bounds[:, :2]
-        shape = np.ceil((upper - lower) / resolution).astype(int)
+        # In chunks, because voxelising a detailed mesh at once needs a lot of memory.
+        chunks = np.array_split(np.arange(len(mesh.faces)), len(mesh.faces) // 20_000 + 1)
+        points = np.vstack([
+            mesh.submesh([faces], append=True).voxelized(resolution).points for faces in chunks])
+        origin = points[:, :2].min(axis=0)
+        cells = np.rint((points[:, :2] - origin) / resolution).astype(int)
+        tall = np.abs(points[:, 2] - base_height) > height_tolerance
 
-        points = mesh.voxelized(resolution).points
-        cells = ((points[:, :2] - lower) / resolution).astype(int)
-        inside = np.all((cells >= 0) & (cells < shape), axis=1)
-        cells = cells[inside]
-        tall = np.abs(points[inside, 2] - base_height) > height_tolerance
-
-        grid = np.full(shape, OUTSIDE, dtype=np.uint8)
+        grid = np.full(cells.max(axis=0) + 1, OUTSIDE, dtype=np.uint8)
         grid[tuple(cells.T)] = DUCT
         grid[tuple(cells[tall].T)] = TALL
-        return cls(grid, lower, resolution)
+        return cls(grid, origin, resolution)
 
     @classmethod
     def load(cls, path):
@@ -67,7 +66,7 @@ class DuctMap:
 class NarrowSectionDetector:
     """Tells whether a position lies in a duct too narrow to turn around in."""
 
-    def __init__(self, duct_map, max_width=0.4, max_distance=0.25):
+    def __init__(self, duct_map, max_width=0.45, max_distance=0.25):
         occupied = duct_map.grid != OUTSIDE
         skeleton = skeletonize(occupied)
         # Distance to the nearest wall at the centreline is half the duct width.
