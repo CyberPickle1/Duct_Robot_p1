@@ -3,7 +3,7 @@
 <package format="3">
   <name>duct_robot_bringup</name>
   <version>0.1.0</version>
-  <description>Launch files and parameters for the duct robot.</description>
+  <description>Launch files, parameters and maps for the duct robot.</description>
   <maintainer email="todo@todo.todo">CyberPickle1</maintainer>
   <license>TODO: License declaration</license>
 
@@ -11,6 +11,7 @@
 
   <exec_depend>duct_robot</exec_depend>
   <exec_depend>duct_robot_description</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
 
