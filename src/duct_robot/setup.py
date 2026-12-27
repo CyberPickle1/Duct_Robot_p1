@@ -13,9 +13,9 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='CyberPickle1',
-    maintainer_email='todo@todo.todo',
+    maintainer_email='CyberPickle1@users.noreply.github.com',
     description='Route planning, wall mapping and navigation for the duct robot.',
-    license='TODO: License declaration',
+    license='MIT',
     entry_points={
         'console_scripts': [
             'navigator = duct_robot.navigator:main',

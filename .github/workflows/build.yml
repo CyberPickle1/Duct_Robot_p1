@@ -1,0 +1,31 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  humble:
+    runs-on: ubuntu-22.04
+    container: ros:humble
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y python3-pip libgl1 libegl1 libgomp1
+          rosdep update
+          rosdep install --from-paths src --ignore-src -r -y
+          pip install -r requirements.txt
+      - name: Build
+        run: |
+          source /opt/ros/humble/setup.bash
+          colcon build
+      - name: Test
+        run: |
+          source install/setup.bash
+          python3 -m pytest src/duct_robot/test
+          xacro src/duct_robot_description/urdf/robot.urdf.xacro > /dev/null

@@ -5,7 +5,7 @@
     <link name="link">
       <visual name="visual">
         <geometry>
-          <mesh><uri>model://cleanduct3/meshes/cleanduct3_collision.stl</uri></mesh>
+          <mesh><uri>model://cleanduct3/meshes/cleanduct3.stl</uri></mesh>
         </geometry>
         <material>
           <ambient>0.6 0.6 0.6 1</ambient>
@@ -14,6 +14,7 @@
         </material>
       </visual>
       <collision name="collision">
+        <!-- Simplified to a seventh of the triangles, within 8 mm of the visual mesh. -->
         <geometry>
           <mesh><uri>model://cleanduct3/meshes/cleanduct3_collision.stl</uri></mesh>
         </geometry>
