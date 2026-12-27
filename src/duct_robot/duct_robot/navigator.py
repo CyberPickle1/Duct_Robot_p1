@@ -37,7 +37,7 @@ class Navigator(Node):
         self._controller = WaypointController(
             waypoints,
             duct_map.to_world(targets),
-            NarrowSectionDetector(duct_map, max_width=param('narrow_width', 0.4)).is_narrow,
+            NarrowSectionDetector(duct_map, max_width=param('narrow_width', 0.65)).is_narrow,
             linear_speed=param('linear_speed', 0.5),
             angular_speed=param('angular_speed', 1.0),
             distance_tolerance=param('distance_tolerance', 0.1),
@@ -47,8 +47,8 @@ class Navigator(Node):
         self._local_planner = LocalPlanner()
         self._mapper = WallMapper()
         self._wall_radius = param('wall_radius', 0.5)
-        # Position of the robot's reference point relative to the odometry origin.
-        self._reference_offset = np.array(param('reference_offset', [0.0, 0.048202, 0.0]))
+        # base_link is the front left corner; navigate with the front centre instead.
+        self._reference_offset = np.array(param('reference_offset', [0.0, -0.048202, 0.0]))
 
         self._position = None
         self._yaw = 0.0

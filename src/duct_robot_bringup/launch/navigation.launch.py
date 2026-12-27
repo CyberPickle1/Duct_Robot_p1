@@ -18,11 +18,6 @@ def generate_launch_description():
         DeclareLaunchArgument('route', default_value=str(share / 'maps' / 'cleanduct3_route.npz')),
         Node(
             package='duct_robot',
-            executable='odom_tf_broadcaster',
-            parameters=[use_sim_time],
-        ),
-        Node(
-            package='duct_robot',
             executable='navigator',
             output='screen',
             parameters=[

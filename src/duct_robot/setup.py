@@ -19,7 +19,6 @@ setup(
     entry_points={
         'console_scripts': [
             'navigator = duct_robot.navigator:main',
-            'odom_tf_broadcaster = duct_robot.odom_tf_broadcaster:main',
             'plan_route = duct_robot.plan_route:main',
         ],
     },
