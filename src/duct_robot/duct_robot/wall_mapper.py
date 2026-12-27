@@ -13,10 +13,10 @@ def select_device():
 
 
 class WallMapper:
-    def __init__(self, *, camera_offset=(0.0, 0.05, 0.0), max_range=3.0, voxel_size=0.02,
+    def __init__(self, *, camera_offset=(0.0, -0.05, 0.0), max_range=3.0, voxel_size=0.02,
                  map_radius=5.0, wall_band=(0.1, 0.2), device=None):
         """
-        camera_offset: camera position in the robot frame.
+        camera_offset: camera position in base_link (y is left, the camera is right of the origin).
         map_radius: points further than this from the robot are forgotten.
         wall_band: height range above the robot in which points count as wall.
         """

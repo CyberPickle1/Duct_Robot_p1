@@ -20,14 +20,16 @@ class LocalPlanner:
         cost = (angle_w * angle + risk_w * risk + radius_w * shift) * (1 - p)
     """
 
-    def __init__(self, *, robot_length=0.13, robot_width=0.10, clearance=0.015,
+    def __init__(self, *, robot_length=0.195, robot_width=0.16, front_overhang=0.025,
+                 clearance=0.015,
                  distance_tolerance=0.1, angle_tolerance=math.radians(5),
                  shift_distance=0.05, risk_sigma=0.1, min_probability=0.05,
                  acceptable_risk=0.1, collision_ratio=0.01, narrow_max_turn=math.radians(2),
                  angle_weight=1.2, risk_weight=3.0, radius_weight=1.0,
                  chain_cost=0.5, chain_limit=3, rear_offset=0.09):
-        # The robot reference point is at its front, so the body extends backwards.
-        self.x_range = (-robot_length - clearance, 0.0)
+        # Measured from the reference point at the front of the chassis: the body
+        # reaches robot_length backwards and the front wheels front_overhang ahead.
+        self.x_range = (-robot_length - clearance, front_overhang + clearance)
         self.half_width = robot_width / 2 + clearance
         self.distance_tolerance = distance_tolerance
         self.angle_tolerance = angle_tolerance

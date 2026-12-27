@@ -1,0 +1,128 @@
+<?xml version="1.0"?>
+<!--
+  Four-wheeled robot, based on the high-resolution model of
+  https://github.com/MickySukmana/four_wheeled_robot (BSD).
+
+  Changes: wheels described by one macro, wheel axes flipped so that positive
+  speed drives forward, heavier chassis, depth camera added.
+
+  base_link sits at the front left of the chassis: x forward, y left. The body
+  is therefore at negative x and y.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="duct_robot">
+
+  <xacro:include filename="gazebo.xacro"/>
+
+  <xacro:property name="mesh_dir" value="package://duct_robot_description/meshes"/>
+
+  <!-- The original 52 g chassis made the robot tip over when accelerating. -->
+  <xacro:property name="chassis_mass" value="1.0"/>
+  <xacro:property name="inertia_scale" value="${chassis_mass / 0.052}"/>
+
+  <xacro:property name="centre_y" value="-0.048202"/>
+
+  <xacro:macro name="mesh_body" params="file rgba">
+    <visual>
+      <geometry><mesh filename="${mesh_dir}/${file}"/></geometry>
+      <material name="${file}"><color rgba="${rgba}"/></material>
+    </visual>
+    <collision>
+      <geometry><mesh filename="${mesh_dir}/${file}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <link name="base_link"/>
+
+  <joint name="chassis_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="chassis_link"/>
+  </joint>
+
+  <link name="chassis_link">
+    <inertial>
+      <origin xyz="-0.08522 ${centre_y} -0.004759"/>
+      <mass value="${chassis_mass}"/>
+      <inertia ixx="${4.3403e-05 * inertia_scale}" ixy="0" ixz="0"
+               iyy="${7.3303e-05 * inertia_scale}" iyz="0"
+               izz="${1.16567e-04 * inertia_scale}"/>
+    </inertial>
+    <xacro:mesh_body file="chassis_link.STL" rgba="0.1 0.1 0.1 1"/>
+  </link>
+  <gazebo reference="chassis_link"><material>Gazebo/Black</material></gazebo>
+
+  <!-- end: 1 front, -1 rear. side: 1 left, -1 right. -->
+  <xacro:macro name="wheel" params="id end side tire_z">
+    <joint name="motor${id}_joint" type="fixed">
+      <origin xyz="${-0.08522 + end * 0.05} ${centre_y + side * 0.04} -0.0067587"/>
+      <parent link="chassis_link"/>
+      <child link="motor${id}_Link"/>
+    </joint>
+    <link name="motor${id}_Link">
+      <inertial>
+        <origin xyz="${-end * 0.0027057} 0 -0.011"/>
+        <mass value="0.019472"/>
+        <inertia ixx="1.30648e-06" ixy="0" ixz="0" iyy="2.79499e-06" iyz="0" izz="2.73953e-06"/>
+      </inertial>
+      <xacro:mesh_body file="motor${id}_Link.STL" rgba="1 0.94 0.14 1"/>
+    </link>
+    <gazebo reference="motor${id}_Link"><material>Gazebo/Yellow</material></gazebo>
+
+    <joint name="wheel${id}_joint" type="continuous">
+      <origin xyz="${end * 0.0105} ${side * 0.032} -0.011" rpy="${-side * pi / 2} 0 0"/>
+      <parent link="motor${id}_Link"/>
+      <child link="wheel${id}_Link"/>
+      <axis xyz="0 0 ${side}"/>
+    </joint>
+    <link name="wheel${id}_Link">
+      <inertial>
+        <origin xyz="0 0 -0.00231"/>
+        <mass value="0.047277"/>
+        <inertia ixx="2.4896e-05" ixy="0" ixz="0" iyy="2.4896e-05" iyz="0" izz="4.25078e-05"/>
+      </inertial>
+      <xacro:mesh_body file="wheel${id}_Link.STL" rgba="1 1 0 1"/>
+    </link>
+    <gazebo reference="wheel${id}_Link"><material>Gazebo/Yellow</material></gazebo>
+
+    <joint name="tire${id}_joint" type="fixed">
+      <origin xyz="0 0 ${tire_z}"/>
+      <parent link="wheel${id}_Link"/>
+      <child link="tire${id}_Link"/>
+    </joint>
+    <link name="tire${id}_Link">
+      <inertial>
+        <origin xyz="0 0 ${-0.005 - tire_z}"/>
+        <mass value="0.090045"/>
+        <inertia ixx="9.2901e-05" ixy="0" ixz="0" iyy="9.2901e-05" iyz="0" izz="1.72262e-04"/>
+      </inertial>
+      <xacro:mesh_body file="tire${id}_Link.STL" rgba="0.1 0.1 0.1 1"/>
+    </link>
+    <gazebo reference="tire${id}_Link">
+      <material>Gazebo/Black</material>
+      <!-- Rubber on sheet steel. At the default of 1.0 the wheels climb the duct walls. -->
+      <mu1>0.6</mu1>
+      <mu2>0.6</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:wheel id="1" end="-1" side="-1" tire_z="-0.005"/>
+  <xacro:wheel id="2" end="-1" side="1" tire_z="-0.005"/>
+  <xacro:wheel id="3" end="1" side="-1" tire_z="-0.005"/>
+  <!-- The mesh of tire 4 has its origin on the outer face. -->
+  <xacro:wheel id="4" end="1" side="1" tire_z="0.01"/>
+
+  <!-- Depth camera, centred at the front -->
+  <joint name="camera_joint" type="fixed">
+    <origin xyz="0 -0.05 0"/>
+    <parent link="chassis_link"/>
+    <child link="camera_link"/>
+  </joint>
+  <link name="camera_link"/>
+
+  <joint name="camera_optical_joint" type="fixed">
+    <origin rpy="${-pi / 2} 0 ${-pi / 2}"/>
+    <parent link="camera_link"/>
+    <child link="camera_depth_optical_frame"/>
+  </joint>
+  <link name="camera_depth_optical_frame"/>
+
+</robot>

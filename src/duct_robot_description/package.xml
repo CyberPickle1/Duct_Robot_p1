@@ -3,17 +3,20 @@
 <package format="3">
   <name>duct_robot_description</name>
   <version>0.1.0</version>
-  <description>URDF model, meshes and RViz configuration for the duct robot.</description>
+  <description>Robot model, duct model, Gazebo world and RViz configuration.</description>
   <maintainer email="todo@todo.todo">CyberPickle1</maintainer>
   <license>TODO: License declaration</license>
+  <license>BSD</license>  <!-- robot model, from MickySukmana/four_wheeled_robot -->
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <exec_depend>robot_state_publisher</exec_depend>
-  <exec_depend>rviz2</exec_depend>
+  <exec_depend>gazebo_plugins</exec_depend>
   <exec_depend>xacro</exec_depend>
 
   <export>
+    <!-- Lets Gazebo find model://cleanduct3 and the robot meshes. -->
+    <gazebo_ros gazebo_model_path="${prefix}/models:${prefix}/.."/>
     <build_type>ament_cmake</build_type>
   </export>
 </package>

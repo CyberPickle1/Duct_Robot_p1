@@ -4,7 +4,7 @@ project(duct_robot_description)
 find_package(ament_cmake REQUIRED)
 
 install(
-  DIRECTORY models urdf meshes rviz
+  DIRECTORY meshes models rviz urdf worlds
   DESTINATION share/${PROJECT_NAME}
   PATTERN ".gitkeep" EXCLUDE
 )
