@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<sdf version="1.7">
+  <model name="cleanduct3">
+    <static>true</static>
+    <link name="link">
+      <visual name="visual">
+        <geometry>
+          <mesh><uri>model://cleanduct3/meshes/cleanduct3_collision.stl</uri></mesh>
+        </geometry>
+        <material>
+          <ambient>0.6 0.6 0.6 1</ambient>
+          <diffuse>0.6 0.6 0.6 1</diffuse>
+          <specular>0.1 0.1 0.1 1</specular>
+        </material>
+      </visual>
+      <collision name="collision">
+        <geometry>
+          <mesh><uri>model://cleanduct3/meshes/cleanduct3_collision.stl</uri></mesh>
+        </geometry>
+        <surface>
+          <friction><ode><mu>1</mu><mu2>1</mu2></ode></friction>
+          <contact>
+            <ode><kp>1e13</kp><kd>1</kd><max_vel>0.01</max_vel><min_depth>0</min_depth></ode>
+          </contact>
+        </surface>
+      </collision>
+    </link>
+  </model>
+</sdf>
