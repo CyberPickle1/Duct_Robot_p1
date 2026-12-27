@@ -68,6 +68,8 @@ class MultiFloorAStar:
                 if successor in closed:
                     continue
                 g_new = g_cost[node] + cost
+                # Steps on the centreline cost less than their length, so this favours
+                # speed over a guaranteed optimum.
                 f_new = g_new + math.dist(successor, goal)
                 if f_new < f_cost.get(successor, math.inf):
                     g_cost[successor] = g_new

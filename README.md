@@ -24,7 +24,7 @@ I built it during a 2025 internship at SensorFusion Innovations in Metz, France.
 
 - **CAD to route:** turns the duct mesh into a 2.5 cm occupancy grid, then plans a 255 m route through 15 targets with A*.
 - **3D wall mapping:** stitches depth-camera clouds into a rolling 3D map and extracts the walls, on the GPU when CUDA is available.
-- **Collision avoidance:** predicts where the robot will end up and moves waypoints that are too close to a wall.
+- **Collision avoidance:** checks the robot's footprint against the walls it sees and moves waypoints it could not reach without touching one.
 - **Dead ends:** many branches are 25 cm wide and the robot is 16 × 22 cm, so it cannot turn around. It detects this from the map and drives in reverse instead.
 
 <img src="docs/media/dead_end.gif" alt="The robot driving through a bend, reaching the end of a narrow branch and reversing out" width="900">
@@ -33,13 +33,13 @@ I built it during a 2025 internship at SensorFusion Innovations in Metz, France.
 
 ## Results
 
-Full mission in Gazebo, with physics and simulated odometry. Two runs were recorded and both reached every target; these are the figures for the first:
+Full mission in Gazebo, with physics and simulated odometry. All three recorded runs reached every target; these are the figures for the latest:
 
 | | |
 |---|---|
 | Targets reached | **15 of 15** |
-| Distance driven | **248 m** in 11 min 22 s |
-| Wall mapping | 95% of wall points within **1 cm** of the duct model in the S-bend |
+| Distance driven | **248 m** in 11 min 13 s |
+| Wall mapping | 95% of wall points within **0.6 cm** of the duct model in the S-bend |
 | Slopes climbed | up to 23° |
 
 ## How it works
@@ -80,15 +80,15 @@ Each depth cloud is placed in the world using the robot's odometry and the camer
 
 ### 3. Avoiding them
 
-<img src="docs/images/reachable_region.png" alt="Probability region clipped by two walls" width="380" align="right">
+<img src="docs/images/reachable_region.png" alt="A waypoint too close to a wall is moved sideways" width="430" align="right">
 
-The local planner models where the robot is likely to end up around the next waypoint as a Gaussian over distance and heading, clipped to what the camera can see. If the robot's footprint would touch a wall there, it tries nearby positions and picks the cheapest:
+The local planner models where the robot is likely to end up around the next waypoint as a Gaussian over distance and heading, clipped to what the camera can see. It scores shifts around those positions and picks the cheapest one that is clear of the walls:
 
 ```text
 cost = (1.2·turn + 3.0·risk + 1.0·shift) · (1 − p)
 ```
 
-`risk` grows as walls get closer, and `p` is the probability of ending up at that point.
+`risk` grows as walls get closer, and `p` is the probability of ending up at that point. If the robot would touch a wall at the planned waypoint, the waypoint moves sideways, by at most 5 cm. This works in both driving directions. The planned route is already centred, so on this map it is a safety net.
 
 → [`local_planner.py`](src/duct_robot/duct_robot/local_planner.py)
 
@@ -143,7 +143,7 @@ ros2 run duct_robot plan_route src/duct_robot_bringup/config/mission.yaml \
     --route src/duct_robot_bringup/maps/cleanduct3_route.npz
 ```
 
-Add `--mesh <file.stl>` to rebuild the map from a duct mesh first.
+Add `--mesh <file.stl>` to rebuild the map from a duct mesh first. If you change the start, launch the simulation with its position in metres, for example `x:=7.8 y:=-1.03`.
 
 </details>
 
@@ -184,9 +184,9 @@ Run the tests with `python3 -m pytest src/duct_robot/test`.
 
 - Position comes from Gazebo's odometry, which has no drift. I tried ICP scan matching, but long, uniform ducts give it too little to lock on to. A real robot would need another source, such as wheel odometry fused with an IMU.
 - The route assumes the duct model is accurate; the camera corrects for walls, not for a changed layout.
-- In the narrowest branches there are only 4 cm on each side, and the robot occasionally brushes a wall. In one of two full test runs it clipped a corner in reverse and tipped onto two wheels for half a second before recovering.
+- In the narrowest branches there are only 4 cm on each side, and the robot occasionally brushes a wall. In two of three full test runs it clipped the same corner in reverse and tipped onto two wheels for half a second before recovering.
 - Next: carry air-quality sensors and turn the readings into a report per branch.
 
 ## Credits and license
 
-By Joseph Frangieh, under the [MIT license](LICENSE). The robot model is adapted from [four_wheeled_robot](https://github.com/MickySukmana/four_wheeled_robot) by Micky Sukmana (BSD).
+By Joseph Frangieh, under the [MIT license](LICENSE). The robot model is adapted from [four_wheeled_robot](https://github.com/MickySukmana/four_wheeled_robot) by Micky Sukmana under its own BSD license ([notice](src/duct_robot_description/NOTICE.md)).

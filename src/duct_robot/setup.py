@@ -12,7 +12,7 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='CyberPickle1',
+    maintainer='Joseph Frangieh',
     maintainer_email='CyberPickle1@users.noreply.github.com',
     description='Route planning, wall mapping and navigation for the duct robot.',
     license='MIT',

@@ -6,7 +6,6 @@ find_package(ament_cmake REQUIRED)
 install(
   DIRECTORY meshes models rviz urdf worlds
   DESTINATION share/${PROJECT_NAME}
-  PATTERN ".gitkeep" EXCLUDE
 )
 
 ament_package()

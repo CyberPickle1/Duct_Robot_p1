@@ -22,6 +22,8 @@ def generate_launch_description():
         DeclareLaunchArgument('gui', default_value='true', description='open the Gazebo window'),
         DeclareLaunchArgument('rviz', default_value='true', description='open RViz'),
         DeclareLaunchArgument('navigate', default_value='true', description='start the mission'),
+        DeclareLaunchArgument('x', default_value='7.8', description='start of the route, m'),
+        DeclareLaunchArgument('y', default_value='-1.03', description='start of the route, m'),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(gazebo / 'launch' / 'gazebo.launch.py')),
             launch_arguments={
@@ -42,7 +44,7 @@ def generate_launch_description():
             package='gazebo_ros',
             executable='spawn_entity.py',
             arguments=['-topic', 'robot_description', '-entity', 'duct_robot',
-                       '-x', '7.8', '-y', '-1.03', '-z', '2.83', '-timeout', '120'],
+                       '-x', LaunchConfiguration('x'), '-y', LaunchConfiguration('y'), '-z', '2.83', '-timeout', '120'],
         ),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(bringup / 'launch' / 'navigation.launch.py')),

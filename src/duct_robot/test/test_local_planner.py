@@ -25,3 +25,29 @@ def test_waypoint_near_a_wall_is_shifted_away():
     waypoints = np.array([[0.0, 0.0], [0.25, 0.0], [0.5, 0.0]])
     shifted = LocalPlanner().adjust((0, 0, 0), waypoints, 1, corridor(-0.04, 0.4))
     assert shifted[1] > 0.02
+
+
+def test_moved_waypoint_is_clear_and_stays_near_the_route():
+    planner, walls = LocalPlanner(), corridor(-0.07, 0.4)
+    waypoints = np.array([[0.0, 0.0], [0.25, 0.0], [0.5, 0.0]])
+    assert planner.collides(waypoints[1], 0.0, walls)
+    for _ in range(50):
+        planner.adjust((0, 0, 0), waypoints, 1, walls)
+    assert not planner.collides(waypoints[1], 0.0, walls)
+    assert 0.0 < waypoints[1, 1] <= planner.max_shift + 1e-9
+    assert waypoints[1, 0] == 0.25
+
+
+def test_waypoint_is_moved_when_reversing():
+    # Facing backwards, so that the rear leads towards +x.
+    planner, walls = LocalPlanner(), corridor(-0.07, 0.4)
+    waypoints = np.array([[0.0, 0.0], [0.25, 0.0], [0.5, 0.0]])
+    planner.adjust((-0.09, 0, np.pi), waypoints, 1, walls, reverse=True)
+    assert 0.0 < waypoints[1, 1] <= planner.max_shift + 1e-9
+
+
+def test_waypoint_that_is_clear_does_not_move():
+    waypoints = np.array([[0.0, 0.0], [0.25, 0.0], [0.5, 0.0]])
+    before = waypoints.copy()
+    LocalPlanner().adjust((0, 0, 0), waypoints, 1, corridor(-0.12, 0.12))
+    assert np.array_equal(waypoints, before)
