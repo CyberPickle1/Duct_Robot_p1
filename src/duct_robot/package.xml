@@ -4,8 +4,8 @@
   <name>duct_robot</name>
   <version>0.1.0</version>
   <description>Route planning, wall mapping and navigation for the duct robot.</description>
-  <maintainer email="todo@todo.todo">CyberPickle1</maintainer>
-  <license>TODO: License declaration</license>
+  <maintainer email="CyberPickle1@users.noreply.github.com">Joseph Frangieh</maintainer>
+  <license>MIT</license>
 
   <exec_depend>rclpy</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>

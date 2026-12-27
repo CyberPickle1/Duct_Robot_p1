@@ -2,94 +2,118 @@
 
 # Duct Robot
 
-**A robot that drives itself through a building's HVAC ducts, simulated with ROS 2 and Gazebo.**
+**An autonomous robot that inspects a building's ventilation ducts, simulated in ROS 2 and Gazebo.**
 
+[![Build and test](https://github.com/CyberPickle1/Duct_Robot_p1/actions/workflows/build.yml/badge.svg)](https://github.com/CyberPickle1/Duct_Robot_p1/actions/workflows/build.yml)
 ![ROS 2 Humble](https://img.shields.io/badge/ROS_2-Humble-22314E?logo=ros&logoColor=white)
 ![Gazebo Classic 11](https://img.shields.io/badge/Gazebo-Classic_11-e76624)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
-![Open3D](https://img.shields.io/badge/Open3D-point_clouds-338ced)
+[![MIT license](https://img.shields.io/badge/license-MIT-338ced)](LICENSE)
 
-<img src="docs/media/mission.gif" alt="The robot driving through the duct network and reaching 15 targets" width="800">
+<img src="docs/media/mission.gif" alt="The robot driving through the duct network and reaching its targets" width="900">
 
-<sub>The navigation controller driving the full mission in a kinematic simulation (ideal motion, no physics).</sub>
+<sub>The full mission, recorded in Gazebo with physics: 15 targets, 248 m driven in 11 minutes. Shown at about 50× speed.</sub>
 
 </div>
 
-Ducts collect dust, mould and allergens, and inspecting them by hand is slow and often means closing the area. This project explores a robot that visits every branch of a duct network on its own, as a base for carrying air-quality sensors. It was developed by Joseph Frangieh during a 2025 internship at SensorFusion Innovations (Metz, France).
+Ducts collect dust, mould and allergens, and inspecting them by hand is slow and often means closing the area. This robot starts from a 3D model of the duct network, plans a route to 15 targets across its branches, and drives it using a depth camera to keep clear of the walls. It is meant as a base for carrying air-quality sensors.
+
+I built it during a 2025 internship at SensorFusion Innovations in Metz, France.
+
+## Highlights
+
+- **CAD to route:** turns the duct mesh into a 2.5 cm occupancy grid, then plans a 255 m route through 15 targets with A*.
+- **3D wall mapping:** stitches depth-camera clouds into a rolling 3D map and extracts the walls, on the GPU when CUDA is available.
+- **Collision avoidance:** predicts where the robot will end up and moves waypoints that are too close to a wall.
+- **Dead ends:** many branches are 25 cm wide and the robot is 16 × 22 cm, so it cannot turn around. It detects this from the map and drives in reverse instead.
+
+<img src="docs/media/dead_end.gif" alt="The robot driving through a bend, reaching the end of a narrow branch and reversing out" width="900">
+
+<sub>Through the S-bend and into the first branch, 25 cm wide, where the robot reverses out. Orange: walls seen by the depth camera. Blue: the path driven. Rendered from data recorded in Gazebo, shown at 3× speed.</sub>
+
+## Results
+
+Full mission in Gazebo, with physics and simulated odometry. Two runs were recorded and both reached every target; these are the figures for the first:
 
 | | |
 |---|---|
-| ![The duct network in Gazebo](docs/images/gazebo_duct.png) | ![The robot in the duct, with its depth camera view](docs/images/gazebo_robot.png) |
-| The duct network, modelled in Revit from a real HVAC layout | The robot in the duct (wireframe) and its depth camera view |
-
-## What it does
-
-- **Maps the ducts from CAD:** turns the 3D duct mesh into a 5 cm occupancy grid.
-- **Plans the whole mission:** A* visits every target, nearest first, and stays near the duct centreline. The planner also supports several floors linked by vertical shafts.
-- **Sees the walls:** depth-camera clouds are merged into a rolling 3D map and the duct walls are extracted, on the GPU when CUDA is available.
-- **Avoids them:** waypoints that would bring the robot too close to a wall are shifted to a safer spot.
-- **Gets out of dead ends:** in ducts too narrow to turn around in, the robot reverses out.
-
-## The mission
-
-A 255 m route through 15 targets:
-
-<img src="docs/images/route_map.png" alt="Map of the duct network with the route and the 15 numbered targets">
+| Targets reached | **15 of 15** |
+| Distance driven | **248 m** in 11 min 22 s |
+| Wall mapping | 95% of wall points within **1 cm** of the duct model in the S-bend |
+| Slopes climbed | up to 23° |
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    subgraph offline [Offline]
+    subgraph offline [Before the mission]
         mesh[Duct mesh] --> map[Occupancy grid] --> astar[A* route planner]
-        mission[mission.yaml] --> astar
+        mission[Targets] --> astar
     end
-    subgraph online [navigator node]
+    subgraph online [During the mission]
         controller[Waypoint controller]
         mapper[Wall mapper] --> local[Local planner]
         local -- shifted waypoints --> controller
     end
     astar -- route --> controller
-    odom([/odom]) --> controller
+    odom([Odometry]) --> controller
     odom --> mapper
-    camera([depth camera]) --> mapper
-    controller --> cmd([/cmd_vel])
+    camera([Depth camera]) --> mapper
+    controller --> cmd([Wheel commands])
 ```
 
-| Module | Role |
-|---|---|
-| [`duct_map.py`](src/duct_robot/duct_robot/duct_map.py) | Mesh to occupancy grid, centreline and duct width |
-| [`route_planner.py`](src/duct_robot/duct_robot/route_planner.py) | Multi-floor, multi-target A* |
-| [`wall_mapper.py`](src/duct_robot/duct_robot/wall_mapper.py) | Point cloud filtering, stitching and wall extraction |
-| [`local_planner.py`](src/duct_robot/duct_robot/local_planner.py) | Shifts waypoints away from walls |
-| [`waypoint_controller.py`](src/duct_robot/duct_robot/waypoint_controller.py) | Turn-then-drive control and dead-end reversing |
-| [`navigator.py`](src/duct_robot/duct_robot/navigator.py) | ROS 2 node that ties it together |
+### 1. Planning the route
 
-### Getting the point cloud straight
+<img src="docs/images/route_map.png" alt="Map of the duct network with the route and the 15 numbered targets" width="900">
 
-Each cloud is placed in the world using the robot's odometry and the camera's position on the robot. The camera sits 5 cm to the *right* of `base_link`, which is −5 cm in ROS, where y points left. With the sign flipped, each wall shifts by a different amount depending on the robot's heading, so the map smears in every bend:
+The mesh is projected onto a grid and reduced to its centreline. A* gives centreline cells a lower cost, so the route stays at least 10 cm from the walls almost everywhere, and targets are visited nearest first. The planner also supports several floors connected by shafts. → [`duct_map.py`](src/duct_robot/duct_robot/duct_map.py), [`route_planner.py`](src/duct_robot/duct_robot/route_planner.py)
 
-![Stitched walls in the S-bend with the wrong and the right camera offset](docs/images/skew_fix.png)
+### 2. Seeing the walls
 
-Both halves use the same camera data, recorded in Gazebo.
+Each depth cloud is placed in the world using the robot's odometry and the camera's position on the robot, then merged and filtered with Open3D. This only works if the geometry is exact. The camera sits 5 cm to the right of the robot's origin, and flipping the sign of that offset puts wall points up to 10 cm off and smears them in every bend. With the right offset, 95% of them are within 0.6 cm of the real duct:
 
-### Avoiding walls
+<img src="docs/images/skew_fix.png" alt="Stitched walls in the S-bend with the wrong and the right camera offset" width="900">
 
-<img src="docs/images/reachable_region.png" alt="Probability region clipped by two walls" width="480" align="right">
+<sub>Same recorded camera data, before and after correcting the offset. Grey: the duct walls.</sub>
 
-The local planner predicts where the robot is likely to end up around the next waypoint: a Gaussian over distance and heading, clipped to what the camera can see. If the robot's footprint would touch a wall there, it tries nearby positions and picks the cheapest:
+→ [`wall_mapper.py`](src/duct_robot/duct_robot/wall_mapper.py)
+
+### 3. Avoiding them
+
+<img src="docs/images/reachable_region.png" alt="Probability region clipped by two walls" width="380" align="right">
+
+The local planner models where the robot is likely to end up around the next waypoint as a Gaussian over distance and heading, clipped to what the camera can see. If the robot's footprint would touch a wall there, it tries nearby positions and picks the cheapest:
 
 ```text
 cost = (1.2·turn + 3.0·risk + 1.0·shift) · (1 − p)
 ```
 
-where `risk` grows as walls get closer and `p` is the probability of ending up at that point. When a shift is expensive, the next waypoints that collide are moved along with it.
+`risk` grows as walls get closer, and `p` is the probability of ending up at that point.
+
+→ [`local_planner.py`](src/duct_robot/duct_robot/local_planner.py)
 
 <br clear="right">
 
-## Getting started
+### 4. Driving
 
-You need Ubuntu 22.04 with ROS 2 Humble and Gazebo Classic 11. From the repository root:
+The controller follows the line between waypoints, correcting small errors while driving and turning on the spot for sharp corners. Where the duct is too narrow to turn around, it drives with whichever end already faces the route, so it backs out of dead ends. → [`waypoint_controller.py`](src/duct_robot/duct_robot/waypoint_controller.py), [`navigator.py`](src/duct_robot/duct_robot/navigator.py)
+
+## The simulation
+
+| | |
+|---|---|
+| ![The duct network in Gazebo](docs/images/gazebo_duct.png) | ![The robot in the duct, with its depth camera view](docs/images/gazebo_robot.png) |
+| The duct network in Gazebo, modelled in Revit from a real HVAC layout and prepared in Blender | The robot in the duct (wireframe) with its depth camera view |
+
+<p align="center">
+  <img src="docs/media/gazebo_reversing.gif" width="420" alt="Gazebo recording of the robot reaching the end of a branch and reversing out">
+  <br>
+  <sub>Original Gazebo recording from the internship, sped up: into a branch, then out in reverse.</sub>
+</p>
+
+## Run it
+
+You need Ubuntu 22.04 with ROS 2 Humble. From the repository root:
 
 ```bash
 rosdep install --from-paths src --ignore-src -r -y
@@ -104,30 +128,12 @@ Start Gazebo, RViz and the full mission:
 ros2 launch duct_robot_bringup simulation.launch.py
 ```
 
-| Argument | Default | |
-|---|---|---|
-| `gui` | `true` | Gazebo window |
-| `rviz` | `true` | RViz with the route, map and walls |
-| `navigate` | `true` | start the mission; `false` leaves the robot waiting for `/cmd_vel` |
+Add `gui:=false` to run without the Gazebo window, `rviz:=false` without RViz, or `navigate:=false` to drive the robot yourself through `/cmd_vel`. Speeds and tolerances are in [`navigator.yaml`](src/duct_robot_bringup/config/navigator.yaml).
 
-![RViz during the mission](docs/images/rviz.png)
+<details>
+<summary><b>Plan a new route</b></summary>
 
-RViz shows the route (blue), the stitched map (grey), the detected walls (orange) and the robot (red).
-
-`navigation.launch.py` starts only the navigator, for use with another simulator or a real robot. Speeds and tolerances are in [`navigator.yaml`](src/duct_robot_bringup/config/navigator.yaml).
-
-### Topics
-
-| Topic | Type | Direction |
-|---|---|---|
-| `/odom` | `nav_msgs/Odometry` | in |
-| `/camera/depth_camera_sensor/points` | `sensor_msgs/PointCloud2` | in |
-| `/cmd_vel` | `geometry_msgs/Twist` | out |
-| `/planned_path` | `nav_msgs/Path` | out |
-| `/clean_point_cloud`, `/stitched_point_cloud`, `/wall_point_cloud` | `sensor_msgs/PointCloud2` | out |
-| `/robot_pose_marker`, `/better_targets_markers` | `visualization_msgs/MarkerArray` | out |
-
-### Plan a new route
+<br>
 
 Edit the start and targets in [`mission.yaml`](src/duct_robot_bringup/config/mission.yaml), then:
 
@@ -139,27 +145,48 @@ ros2 run duct_robot plan_route src/duct_robot_bringup/config/mission.yaml \
 
 Add `--mesh <file.stl>` to rebuild the map from a duct mesh first.
 
-### Tests
+</details>
 
-```bash
-python3 -m pytest src/duct_robot/test
-```
+<details>
+<summary><b>ROS topics</b></summary>
 
-## Known limitations
+<br>
 
-- The included duct mesh is a coarse one, made of 10 cm blocks. Six of the 15 targets are in branches that come out only about 10 cm wide, too narrow for the 16 cm wide robot, so the full mission cannot be completed with it yet.
-- In Gazebo, the robot can get stuck turning into branches about 20 cm wide, and can tip over if a wheel is pressed against a wall.
+| Topic | Type | Navigator |
+|---|---|---|
+| `/odom` | `nav_msgs/Odometry` | reads |
+| `/camera/depth_camera_sensor/points` | `sensor_msgs/PointCloud2` | reads |
+| `/cmd_vel` | `geometry_msgs/Twist` | writes |
+| `/planned_path` | `nav_msgs/Path` | writes |
+| `/clean_point_cloud`, `/stitched_point_cloud`, `/wall_point_cloud` | `sensor_msgs/PointCloud2` | writes |
+| `/robot_pose_marker`, `/better_targets_markers` | `visualization_msgs/MarkerArray` | writes |
 
-## Repository structure
+</details>
+
+<details>
+<summary><b>Repository structure</b></summary>
+
+<br>
 
 ```text
-├── docs/                        # Images and demo GIFs
+├── docs/                        # Images and animations
 └── src/
     ├── duct_robot/              # Navigation code and tests
     ├── duct_robot_bringup/      # Launch files, parameters, map and route
     └── duct_robot_description/  # Robot, duct model, Gazebo world, RViz view
 ```
 
-## Credits
+Run the tests with `python3 -m pytest src/duct_robot/test`.
 
-- Robot model based on [four_wheeled_robot](https://github.com/MickySukmana/four_wheeled_robot) by Micky Sukmana (BSD), with a heavier chassis, corrected wheel directions and an added depth camera.
+</details>
+
+## Limitations and next steps
+
+- Position comes from Gazebo's odometry, which has no drift. I tried ICP scan matching, but long, uniform ducts give it too little to lock on to. A real robot would need another source, such as wheel odometry fused with an IMU.
+- The route assumes the duct model is accurate; the camera corrects for walls, not for a changed layout.
+- In the narrowest branches there are only 4 cm on each side, and the robot occasionally brushes a wall. In one of two full test runs it clipped a corner in reverse and tipped onto two wheels for half a second before recovering.
+- Next: carry air-quality sensors and turn the readings into a report per branch.
+
+## Credits and license
+
+By Joseph Frangieh, under the [MIT license](LICENSE). The robot model is adapted from [four_wheeled_robot](https://github.com/MickySukmana/four_wheeled_robot) by Micky Sukmana (BSD).

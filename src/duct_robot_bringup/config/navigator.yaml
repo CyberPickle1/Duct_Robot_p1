@@ -2,13 +2,12 @@ navigator:
   ros__parameters:
     linear_speed: 0.5           # m/s
     angular_speed: 1.0          # rad/s
-    distance_tolerance: 0.1     # m, waypoint counts as reached
-    heading_tolerance_deg: 5.0  # turn in place above this error
-    waypoint_step: 5            # follow every n-th route cell (5 cm each)
-    target_hold_time: 5.0       # s, window for detecting a dead end
-    # Ducts below this width are reversed out of. Measured on the map, which
-    # includes the walls: about 0.3 m more than the free width in cleanduct3.
-    narrow_width: 0.65          # m
+    distance_tolerance: 0.03    # m, a waypoint is passed this far before it
+    lookahead: 0.15             # m, distance over which sideways errors are corrected
+    pivot_angle_deg: 20.0       # turn on the spot above this heading error...
+    heading_tolerance_deg: 5.0  # ...until it is below this
+    waypoint_step: 10           # follow every n-th route cell (2.5 cm each)
+    narrow_width: 0.45          # m, in ducts below this width the robot reverses instead of turning around
     wall_radius: 0.5            # m, walls considered by the local planner
     sync_slop: 0.005            # s, max odometry / camera time difference
     reference_offset: [0.0, -0.048202, 0.0]  # m, front centre of the robot in base_link

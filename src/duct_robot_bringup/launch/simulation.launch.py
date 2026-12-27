@@ -37,12 +37,12 @@ def generate_launch_description():
                 value_type=str)}],
         ),
         # Puts the front centre of the robot on the first cell of the route,
-        # just above the duct floor (z = 2.85 m).
+        # just above the duct floor (z = 2.75 m).
         Node(
             package='gazebo_ros',
             executable='spawn_entity.py',
             arguments=['-topic', 'robot_description', '-entity', 'duct_robot',
-                       '-x', '7.8', '-y', '-1.10', '-z', '2.92', '-timeout', '120'],
+                       '-x', '7.8', '-y', '-1.03', '-z', '2.83', '-timeout', '120'],
         ),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(bringup / 'launch' / 'navigation.launch.py')),

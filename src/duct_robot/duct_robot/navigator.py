@@ -32,17 +32,18 @@ class Navigator(Node):
 
         duct_map = DuctMap.load(param('map_file', ''))
         route, targets = load_route(param('route_file', ''))
-        waypoints = duct_map.to_world(downsample(route, param('waypoint_step', 5), keep=targets))
+        waypoints = duct_map.to_world(downsample(route, param('waypoint_step', 10), keep=targets))
 
         self._controller = WaypointController(
             waypoints,
             duct_map.to_world(targets),
-            NarrowSectionDetector(duct_map, max_width=param('narrow_width', 0.65)).is_narrow,
+            NarrowSectionDetector(duct_map, max_width=param('narrow_width', 0.45)).is_narrow,
             linear_speed=param('linear_speed', 0.5),
             angular_speed=param('angular_speed', 1.0),
-            distance_tolerance=param('distance_tolerance', 0.1),
+            distance_tolerance=param('distance_tolerance', 0.03),
+            lookahead=param('lookahead', 0.15),
             heading_tolerance=math.radians(param('heading_tolerance_deg', 5.0)),
-            target_hold_time=param('target_hold_time', 5.0),
+            pivot_angle=math.radians(param('pivot_angle_deg', 20.0)),
         )
         self._local_planner = LocalPlanner()
         self._mapper = WallMapper()
@@ -89,8 +90,7 @@ class Navigator(Node):
         x, y, _ = self._position
 
         controller = self._controller
-        linear, angular = controller.update(
-            x, y, self._yaw, self.get_clock().now().nanoseconds * 1e-9)
+        linear, angular = controller.update(x, y, self._yaw)
         cmd = Twist()
         cmd.linear.x = float(linear)
         cmd.angular.z = float(angular)
@@ -135,8 +135,8 @@ class Navigator(Node):
             log.info(f'Target {self._reported_targets}/{len(controller.targets)} reached')
         if controller.reversing != self._was_reversing:
             self._was_reversing = controller.reversing
-            log.info('Dead end in narrow duct, reversing' if self._was_reversing
-                     else 'Left narrow duct, driving forward')
+            log.info('Narrow duct, driving in reverse' if self._was_reversing
+                     else 'Driving forward')
         if controller.finished and not self._reported_finish:
             self._reported_finish = True
             log.info('Route complete')

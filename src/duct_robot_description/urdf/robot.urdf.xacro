@@ -4,7 +4,8 @@
   https://github.com/MickySukmana/four_wheeled_robot (BSD).
 
   Changes: wheels described by one macro, wheel axes flipped so that positive
-  speed drives forward, heavier chassis, depth camera added.
+  speed drives forward, heavier chassis, simple collision shapes, depth camera
+  added.
 
   base_link sits at the front left of the chassis: x forward, y left. The body
   is therefore at negative x and y.
@@ -21,14 +22,12 @@
 
   <xacro:property name="centre_y" value="-0.048202"/>
 
-  <xacro:macro name="mesh_body" params="file rgba">
+  <!-- Collisions use simple shapes, which keeps contacts stable and fast. -->
+  <xacro:macro name="mesh_visual" params="file rgba">
     <visual>
       <geometry><mesh filename="${mesh_dir}/${file}"/></geometry>
       <material name="${file}"><color rgba="${rgba}"/></material>
     </visual>
-    <collision>
-      <geometry><mesh filename="${mesh_dir}/${file}"/></geometry>
-    </collision>
   </xacro:macro>
 
   <link name="base_link"/>
@@ -46,7 +45,11 @@
                iyy="${7.3303e-05 * inertia_scale}" iyz="0"
                izz="${1.16567e-04 * inertia_scale}"/>
     </inertial>
-    <xacro:mesh_body file="chassis_link.STL" rgba="0.1 0.1 0.1 1"/>
+    <xacro:mesh_visual file="chassis_link.STL" rgba="0.1 0.1 0.1 1"/>
+    <collision>
+      <origin xyz="-0.0852 ${centre_y} -0.0048"/>
+      <geometry><box size="0.13 0.10 0.004"/></geometry>
+    </collision>
   </link>
   <gazebo reference="chassis_link"><material>Gazebo/Black</material></gazebo>
 
@@ -63,7 +66,7 @@
         <mass value="0.019472"/>
         <inertia ixx="1.30648e-06" ixy="0" ixz="0" iyy="2.79499e-06" iyz="0" izz="2.73953e-06"/>
       </inertial>
-      <xacro:mesh_body file="motor${id}_Link.STL" rgba="1 0.94 0.14 1"/>
+      <xacro:mesh_visual file="motor${id}_Link.STL" rgba="1 0.94 0.14 1"/>
     </link>
     <gazebo reference="motor${id}_Link"><material>Gazebo/Yellow</material></gazebo>
 
@@ -79,7 +82,7 @@
         <mass value="0.047277"/>
         <inertia ixx="2.4896e-05" ixy="0" ixz="0" iyy="2.4896e-05" iyz="0" izz="4.25078e-05"/>
       </inertial>
-      <xacro:mesh_body file="wheel${id}_Link.STL" rgba="1 1 0 1"/>
+      <xacro:mesh_visual file="wheel${id}_Link.STL" rgba="1 1 0 1"/>
     </link>
     <gazebo reference="wheel${id}_Link"><material>Gazebo/Yellow</material></gazebo>
 
@@ -94,13 +97,17 @@
         <mass value="0.090045"/>
         <inertia ixx="9.2901e-05" ixy="0" ixz="0" iyy="9.2901e-05" iyz="0" izz="1.72262e-04"/>
       </inertial>
-      <xacro:mesh_body file="tire${id}_Link.STL" rgba="0.1 0.1 0.1 1"/>
+      <xacro:mesh_visual file="tire${id}_Link.STL" rgba="0.1 0.1 0.1 1"/>
+      <collision>
+        <origin xyz="0 0 ${-0.005 - tire_z}"/>
+        <geometry><cylinder radius="0.049" length="0.03"/></geometry>
+      </collision>
     </link>
     <gazebo reference="tire${id}_Link">
       <material>Gazebo/Black</material>
-      <!-- Rubber on sheet steel. At the default of 1.0 the wheels climb the duct walls. -->
-      <mu1>0.6</mu1>
-      <mu2>0.6</mu2>
+      <!-- Enough for the 23 degree ramps (0.42), too little to climb walls (about 0.58). -->
+      <mu1>0.5</mu1>
+      <mu2>0.5</mu2>
     </gazebo>
   </xacro:macro>
 
@@ -116,7 +123,13 @@
     <parent link="chassis_link"/>
     <child link="camera_link"/>
   </joint>
-  <link name="camera_link"/>
+  <link name="camera_link">
+    <visual>
+      <origin xyz="-0.0125 0 0.0125"/>
+      <geometry><box size="0.025 0.05 0.03"/></geometry>
+      <material name="camera"><color rgba="0.9 0.92 0.95 1"/></material>
+    </visual>
+  </link>
 
   <joint name="camera_optical_joint" type="fixed">
     <origin rpy="${-pi / 2} 0 ${-pi / 2}"/>
