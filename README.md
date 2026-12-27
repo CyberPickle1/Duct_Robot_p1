@@ -33,7 +33,7 @@ I built it during a 2025 internship at SensorFusion Innovations in Metz, France.
 
 ## Results
 
-Full mission in Gazebo, with physics and simulated odometry:
+Full mission in Gazebo, with physics and simulated odometry. Two runs were recorded and both reached every target; these are the figures for the first:
 
 | | |
 |---|---|
@@ -184,7 +184,7 @@ Run the tests with `python3 -m pytest src/duct_robot/test`.
 
 - Position comes from Gazebo's odometry, which has no drift. I tried ICP scan matching, but long, uniform ducts give it too little to lock on to. A real robot would need another source, such as wheel odometry fused with an IMU.
 - The route assumes the duct model is accurate; the camera corrects for walls, not for a changed layout.
-- In the narrowest branches there are only 4 cm on each side, and the robot occasionally brushes a wall.
+- In the narrowest branches there are only 4 cm on each side, and the robot occasionally brushes a wall. In one of two full test runs it clipped a corner in reverse and tipped onto two wheels for half a second before recovering.
 - Next: carry air-quality sensors and turn the readings into a report per branch.
 
 ## Credits and license
