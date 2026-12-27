@@ -110,6 +110,10 @@ ros2 launch duct_robot_bringup simulation.launch.py
 | `rviz` | `true` | RViz with the route, map and walls |
 | `navigate` | `true` | start the mission; `false` leaves the robot waiting for `/cmd_vel` |
 
+![RViz during the mission](docs/images/rviz.png)
+
+RViz shows the route (blue), the stitched map (grey), the detected walls (orange) and the robot (red).
+
 `navigation.launch.py` starts only the navigator, for use with another simulator or a real robot. Speeds and tolerances are in [`navigator.yaml`](src/duct_robot_bringup/config/navigator.yaml).
 
 ### Topics
@@ -144,7 +148,7 @@ python3 -m pytest src/duct_robot/test
 ## Known limitations
 
 - The included duct mesh is a coarse one, made of 10 cm blocks. Six of the 15 targets are in branches that come out only about 10 cm wide, too narrow for the 16 cm wide robot, so the full mission cannot be completed with it yet.
-- The robot can tip over if a wheel is pressed against a wall while turning.
+- In Gazebo, the robot can get stuck turning into branches about 20 cm wide, and can tip over if a wheel is pressed against a wall.
 
 ## Repository structure
 
