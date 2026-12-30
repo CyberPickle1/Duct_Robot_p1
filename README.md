@@ -87,7 +87,7 @@ The robot works out its position from noisy sensors with an extended Kalman filt
 
 <sub>One full mission in Gazebo, replayed through the filter with three sets of sensors. Each point is the largest error within half a metre of driving. With the walls, the median error is 0.5 cm and the peak 24 cm.</sub>
 
-A straight duct looks the same everywhere, so the walls cannot show how far along it the robot is. That error usually grows by a few centimetres, and at worst reached about 20 cm, until the next bend or junction corrects it. Sideways, which is what keeps the robot off the walls, the median error is 0.1 to 0.2 cm. → [`ekf.py`](src/duct_robot/duct_robot/ekf.py), [`localization.py`](src/duct_robot/duct_robot/localization.py), [`wall_map.py`](src/duct_robot/duct_robot/wall_map.py)
+A straight duct looks the same everywhere, so the walls cannot show how far along it the robot is. That error usually grows by a few centimetres, and at worst reached about 20 cm, until the next bend or junction corrects it. Sideways, which is what keeps the robot off the walls, the median error is 0.1 to 0.2 cm and the largest was 14 cm. → [`ekf.py`](src/duct_robot/duct_robot/ekf.py), [`localization.py`](src/duct_robot/duct_robot/localization.py), [`wall_map.py`](src/duct_robot/duct_robot/wall_map.py)
 
 ### 3. Seeing the walls
 
@@ -210,7 +210,7 @@ Run the tests with `python3 -m pytest src/duct_robot/test`.
 - The filter needs the start position and an accurate duct model. If the wheels spin while the robot is stuck, it can lose its position.
 - Nothing measures the height, so the estimated height drifts, by 30 to 77 cm in the three runs. Navigation only uses heights relative to the robot.
 - The route assumes the duct model is accurate; the camera corrects for walls, not for a changed layout.
-- In the narrowest branches there are only 4 cm on each side, and the robot occasionally brushes a wall. Before the filter was added, it clipped the same corner in reverse in two of three full runs and tipped onto two wheels for half a second. With a first, less accurate version of the filter it once flipped over in a narrow branch. Neither happened in the three runs above, but three runs are not proof that it cannot.
+- In the narrowest branches there are only 4 cm on each side, and the robot occasionally brushes a wall. Before the filter was added, it clipped the same corner in reverse in two of three full runs and tipped onto two wheels for half a second. With a first, less accurate version of the filter it once flipped over in a narrow branch. It did not tip in the three runs above, but three runs do not prove that it cannot.
 - Next: carry air-quality sensors and turn the readings into a report per branch.
 
 ## Credits and license
