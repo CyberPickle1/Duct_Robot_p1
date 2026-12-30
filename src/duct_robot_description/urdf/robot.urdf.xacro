@@ -5,7 +5,7 @@
 
   Changes: wheels described by one macro, wheel axes flipped so that positive
   speed drives forward, heavier chassis, simple collision shapes, depth camera
-  added.
+  and IMU added.
 
   base_link sits at the front left of the chassis: x forward, y left. The body
   is therefore at negative x and y.
@@ -116,6 +116,14 @@
   <xacro:wheel id="3" end="1" side="-1" tire_z="-0.005"/>
   <!-- The mesh of tire 4 has its origin on the outer face. -->
   <xacro:wheel id="4" end="1" side="1" tire_z="0.01"/>
+
+  <!-- IMU, between the wheels where the robot turns about -->
+  <joint name="imu_joint" type="fixed">
+    <origin xyz="-0.08522 ${centre_y} 0"/>
+    <parent link="chassis_link"/>
+    <child link="imu_link"/>
+  </joint>
+  <link name="imu_link"/>
 
   <!-- Depth camera, centred at the front -->
   <joint name="camera_joint" type="fixed">

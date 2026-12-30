@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <!-- One plugin drives both wheel pairs, so /odom has a single publisher. -->
+  <!-- Drives both wheel pairs. Its own odometry is the robot's true pose, so it is not used. -->
   <gazebo>
     <plugin name="diff_drive" filename="libgazebo_ros_diff_drive.so">
       <update_rate>100</update_rate>
@@ -16,31 +16,75 @@
       <wheel_diameter>0.098</wheel_diameter>
       <max_wheel_torque>200</max_wheel_torque>
       <max_wheel_acceleration>10.0</max_wheel_acceleration>
-      <odometry_frame>odom</odometry_frame>
-      <robot_base_frame>base_link</robot_base_frame>
-      <publish_odom>true</publish_odom>
-      <publish_odom_tf>true</publish_odom_tf>
+      <publish_odom>false</publish_odom>
+      <publish_odom_tf>false</publish_odom_tf>
       <publish_wheel_tf>false</publish_wheel_tf>
     </plugin>
+    <!-- The wheel encoders -->
     <plugin name="joint_states" filename="libgazebo_ros_joint_state_publisher.so">
-      <update_rate>30</update_rate>
+      <update_rate>100</update_rate>
       <joint_name>wheel1_joint</joint_name>
       <joint_name>wheel2_joint</joint_name>
       <joint_name>wheel3_joint</joint_name>
       <joint_name>wheel4_joint</joint_name>
     </plugin>
+    <!-- True pose, only for measuring the localization error -->
+    <plugin name="ground_truth" filename="libgazebo_ros_p3d.so">
+      <ros><remapping>odom:=/ground_truth/odom</remapping></ros>
+      <update_rate>100</update_rate>
+      <body_name>base_link</body_name>
+      <frame_name>odom</frame_name>
+      <gaussian_noise>0.0</gaussian_noise>
+    </plugin>
+  </gazebo>
+
+  <!-- Publishes /imu. White noise plus a bias that is different in every run and drifts slowly. -->
+  <xacro:macro name="imu_axes" params="noise bias bias_walk">
+    <xacro:macro name="axis" params="name">
+      <xacro:element xacro:name="${name}">
+        <noise type="gaussian">
+          <mean>0.0</mean>
+          <stddev>${noise}</stddev>
+          <bias_mean>${bias}</bias_mean>
+          <bias_stddev>${bias / 5}</bias_stddev>
+          <dynamic_bias_stddev>${bias_walk}</dynamic_bias_stddev>
+          <dynamic_bias_correlation_time>400.0</dynamic_bias_correlation_time>
+        </noise>
+      </xacro:element>
+    </xacro:macro>
+    <xacro:axis name="x"/>
+    <xacro:axis name="y"/>
+    <xacro:axis name="z"/>
+  </xacro:macro>
+  <gazebo reference="imu_link">
+    <sensor type="imu" name="imu_sensor">
+      <update_rate>100</update_rate>
+      <always_on>true</always_on>
+      <imu>
+        <angular_velocity>
+          <xacro:imu_axes noise="0.005" bias="0.005" bias_walk="0.0005"/>
+        </angular_velocity>
+        <linear_acceleration>
+          <xacro:imu_axes noise="0.05" bias="0.05" bias_walk="0.005"/>
+        </linear_acceleration>
+      </imu>
+      <plugin name="imu_plugin" filename="libgazebo_ros_imu_sensor.so">
+        <ros><remapping>~/out:=/imu</remapping></ros>
+        <frame_name>imu_link</frame_name>
+      </plugin>
+    </sensor>
   </gazebo>
 
   <!-- Publishes /camera/depth_camera_sensor/points -->
   <gazebo reference="camera_link">
     <sensor type="depth" name="depth_camera_sensor">
-      <update_rate>60</update_rate>
+      <update_rate>15</update_rate>
       <always_on>true</always_on>
       <camera>
         <horizontal_fov>1.047</horizontal_fov>
         <image>
-          <width>640</width>
-          <height>480</height>
+          <width>320</width>
+          <height>240</height>
         </image>
         <clip>
           <near>0.05</near>

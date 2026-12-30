@@ -3,8 +3,7 @@
 import numpy as np
 import open3d as o3d
 
-# camera_depth_optical_frame (z forward) -> camera_link (x forward)
-OPTICAL_TO_LINK = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
+from duct_robot.geometry import OPTICAL_TO_LINK
 
 
 def select_device():

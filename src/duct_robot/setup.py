@@ -14,12 +14,15 @@ setup(
     zip_safe=True,
     maintainer='Joseph Frangieh',
     maintainer_email='CyberPickle1@users.noreply.github.com',
-    description='Route planning, wall mapping and navigation for the duct robot.',
+    description='Route planning, localization, wall mapping and navigation for the duct robot.',
     license='MIT',
     entry_points={
         'console_scripts': [
+            'build_wall_map = duct_robot.wall_map:main',
+            'localization = duct_robot.localization:main',
             'navigator = duct_robot.navigator:main',
             'plan_route = duct_robot.plan_route:main',
+            'wheel_odometry = duct_robot.wheel_odometry:main',
         ],
     },
 )
