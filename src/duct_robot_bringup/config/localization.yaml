@@ -1,0 +1,14 @@
+wheel_odometry:
+  ros__parameters:
+    speed_noise: 0.02         # m/s, standard deviation of the Gaussian noise on each wheel speed
+    seed: -1                  # set to 0 or more to repeat the same noise
+
+# The noise and bias of the IMU are set in duct_robot_description/urdf/gazebo.xacro.
+localization:
+  ros__parameters:
+    standstill_time: 2.0      # s, wait at the start to measure the gyro bias
+    use_walls: true           # false: wheels and IMU only, the position then drifts
+    wall_rate: 10.0           # Hz, corrections from the depth camera
+    wall_points: 150          # points matched to the duct model per correction
+    wall_range: 3.0           # m
+    wall_band: [0.1, 0.2]     # m above the robot, where only walls are seen

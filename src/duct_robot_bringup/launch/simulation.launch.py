@@ -1,4 +1,4 @@
-"""Gazebo with the duct network, the robot, navigation and RViz."""
+"""Gazebo with the duct network, the robot, localization, navigation and RViz."""
 
 from pathlib import Path
 
@@ -24,6 +24,8 @@ def generate_launch_description():
         DeclareLaunchArgument('navigate', default_value='true', description='start the mission'),
         DeclareLaunchArgument('x', default_value='7.8', description='start of the route, m'),
         DeclareLaunchArgument('y', default_value='-1.03', description='start of the route, m'),
+        DeclareLaunchArgument('use_walls', default_value='true',
+                              description='correct the position with the depth camera'),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(gazebo / 'launch' / 'gazebo.launch.py')),
             launch_arguments={
@@ -45,6 +47,13 @@ def generate_launch_description():
             executable='spawn_entity.py',
             arguments=['-topic', 'robot_description', '-entity', 'duct_robot',
                        '-x', LaunchConfiguration('x'), '-y', LaunchConfiguration('y'), '-z', '2.83', '-timeout', '120'],
+        ),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(str(bringup / 'launch' / 'localization.launch.py')),
+            launch_arguments={
+                'use_walls': LaunchConfiguration('use_walls'),
+                'start': ['[', LaunchConfiguration('x'), ', ', LaunchConfiguration('y'), ', 2.817]'],
+            }.items(),
         ),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(bringup / 'launch' / 'navigation.launch.py')),
